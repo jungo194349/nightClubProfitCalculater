@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>나이트클럽 수익 계산기 | GTA Online</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" referrerpolicy="no-referrer" />
+  <style>
+    :root { --bg:#101218; --panel:#181c25; --line:#2b3140; --text:#f5f7fb; --muted:#9ba5b7; --accent:#71e6ab; --accent-dark:#153a2b; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; background:radial-gradient(circle at 50% -10%, #243146, var(--bg) 44%); color:var(--text); font-family:system-ui,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif; }
+    main { width:min(920px, calc(100% - 32px)); margin:0 auto; padding:58px 0; }
+    header { margin-bottom:30px; }
+    .header-bar { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; }
+    .overlay-toggle { flex:none; margin-top:3px; }
+    .mini-stats { display:none; gap:20px; align-items:baseline; }
+    .mini-stat { display:flex; flex-direction:column; gap:3px; }
+    .mini-stat small { color:var(--muted); font-size:.67rem; font-weight:650; }
+    .mini-stat strong { color:var(--accent); font-size:1.05rem; letter-spacing:-.03em; }
+    .eyebrow { color:var(--accent); font-size:.78rem; font-weight:750; letter-spacing:.1em; }
+    h1 { margin:8px 0 9px; font-size:clamp(1.8rem,4vw,2.65rem); letter-spacing:-.055em; }
+    header p { margin:0; color:var(--muted); line-height:1.55; }
+    .grid { display:grid; grid-template-columns:1.15fr .85fr; gap:18px; align-items:start; }
+    .card { background:rgba(24,28,37,.93); border:1px solid var(--line); border-radius:16px; padding:23px; }
+    h2 { margin:0 0 19px; font-size:1.05rem; letter-spacing:-.025em; }
+    .field { margin-bottom:22px; }
+    .field:last-child { margin-bottom:0; }
+    .field-head { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:9px; font-size:.9rem; }
+    .field-label { display:flex; align-items:center; gap:8px; }
+    output { color:var(--accent); font-weight:700; }
+    input[type=number] { width:100%; padding:13px 14px; color:var(--text); background:#10141c; border:1px solid #343b4a; border-radius:9px; font:inherit; outline:none; }
+    input[type=range] { width:100%; accent-color:var(--accent); }
+    .timer-controls { display:flex; gap:8px; margin-top:11px; }
+    button { appearance:none; border:1px solid #3b4657; border-radius:8px; padding:9px 13px; background:#202733; color:var(--text); font:inherit; font-size:.82rem; font-weight:700; cursor:pointer; }
+    .timer-toggle { display:inline-flex; align-items:center; gap:7px; }
+    button.primary { background:var(--accent); border-color:var(--accent); color:#092116; }
+    button:hover { filter:brightness(1.1); }
+    .timer-state { display:inline-flex; align-items:center; padding:3px 7px; border:1px solid #3a4351; border-radius:999px; color:var(--muted); background:#202631; font-size:.68rem; font-weight:700; line-height:1; }
+    .timer-state.running { border-color:#2c815d; color:var(--accent); background:var(--accent-dark); }
+    .hint { margin:8px 0 0; font-size:.76rem; color:var(--muted); line-height:1.45; }
+    .businesses { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    label.option { display:flex; align-items:center; gap:9px; padding:10px; border:1px solid #303746; border-radius:9px; cursor:pointer; color:#dce1ea; font-size:.86rem; }
+    input[type=checkbox] { width:16px; height:16px; accent-color:var(--accent); }
+    .upgrade { background:#121821; }
+    .result { position:sticky; top:20px; overflow:hidden; padding:0; }
+    .result-top { padding:25px 23px 20px; background:linear-gradient(135deg, #1e4d39, #173124); }
+    .result-top small { color:#c2e7d1; font-weight:650; }
+    .total { display:block; margin-top:8px; font-size:clamp(2rem,5vw,3rem); font-weight:800; letter-spacing:-.065em; }
+    .result-body { padding:18px 23px 23px; }
+    .row { display:flex; justify-content:space-between; gap:16px; padding:13px 0; border-bottom:1px solid var(--line); font-size:.9rem; }
+    .row span:first-child { color:var(--muted); }
+    .row strong { white-space:nowrap; }
+    .note { margin:16px 0 0; color:var(--muted); font-size:.76rem; line-height:1.55; }
+    .selected { margin-top:13px; color:#c9d3df; font-size:.78rem; line-height:1.45; }
+    body.minimized { background:transparent; min-height:0; }
+    body.minimized main { width:auto; margin:0; padding:12px 14px; }
+    body.minimized header { margin:0; }
+    body.minimized .header-copy, body.minimized .grid { display:none; }
+    body.minimized .mini-stats { display:flex; }
+    body.minimized .overlay-toggle { margin:0; padding:7px 9px; font-size:.72rem; }
+    @media (max-width:700px) { main { padding:34px 0; } .grid { grid-template-columns:1fr; } .result { position:static; order:-1; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="header-bar">
+        <div class="header-copy">
+          <div class="eyebrow">GTA ONLINE · NIGHTCLUB</div>
+          <h1>나이트클럽 수익 계산기</h1>
+          <p>온라인 상태로 유지되는 플레이 시간을 기준으로 예상 수익을 계산합니다.</p>
+        </div>
+        <div class="mini-stats" aria-live="polite">
+          <div class="mini-stat"><small>플레이 시간</small><strong id="miniTime">0시간 0분</strong></div>
+          <div class="mini-stat"><small>예상 총수익</small><strong id="miniTotal">GTA$0</strong></div>
+        </div>
+        <button class="overlay-toggle" id="minimizeToggle" type="button" aria-pressed="false">최소화</button>
+      </div>
+    </header>
+    <div class="grid">
+      <section class="card">
+        <h2>조건 입력</h2>
+        <div class="field">
+          <div class="field-head">
+            <span class="field-label"><label for="hours">플레이 시간</label><span class="timer-state" id="timerState">대기 중</span></span>
+            <output id="hoursOut">8시간</output>
+          </div>
+          <input id="hours" type="range" min="0" max="168" step="0.01" value="8" />
+          <div class="timer-controls">
+            <button class="primary timer-toggle" id="timerToggle" type="button" aria-pressed="false"><i id="timerIcon" class="fa-solid fa-play" aria-hidden="true"></i><span id="timerToggleText">타이머 시작</span></button>
+          </div>
+          <p class="hint">이 탭을 열어 둔 동안만 시간이 누적됩니다.</p>
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="popularity">인기도</label><output id="popOut">100%</output></div>
+          <input id="popularity" type="range" min="0" max="100" step="10" value="100" />
+          <p class="hint">입력한 인기도가 플레이 내내 유지된다고 가정합니다.</p>
+        </div>
+        <div class="field">
+          <div class="field-head"><span>연결된 작업장</span><span id="count" style="color:var(--muted)">0개 선택</span></div>
+          <div class="businesses" id="businesses">
+            <label class="option"><input type="checkbox" data-id="cargo">화물/선적</label>
+            <label class="option"><input type="checkbox" data-id="weapons">무기 밀매</label>
+            <label class="option"><input type="checkbox" data-id="cocaine">코카인</label>
+            <label class="option"><input type="checkbox" data-id="meth">메스암페타민</label>
+            <label class="option"><input type="checkbox" data-id="cash">위조 화폐</label>
+            <label class="option"><input type="checkbox" data-id="weed">대마</label>
+            <label class="option"><input type="checkbox" data-id="docs">문서 위조</label>
+          </div>
+          <p class="hint">보급품·원래 사업장 재고는 필요 없지만, 사업장은 활성화되어 있어야 합니다.</p>
+        </div>
+        <div class="field">
+          <label class="option upgrade"><input id="equipment" type="checkbox">나이트클럽 장비 업그레이드 보유</label>
+          <p class="hint">창고 상품 생산 속도를 2배로 적용합니다.</p>
+        </div>
+      </section>
+      <aside class="card result">
+        <div class="result-top"><small>예상 총수익</small><strong class="total" id="total">GTA$0</strong></div>
+        <div class="result-body">
+          <div class="row"><span>금고 수익</span><strong id="safe">GTA$0</strong></div>
+          <div class="row"><span>창고 상품 가치</span><strong id="warehouse">GTA$0</strong></div>
+          <div class="row"><span>시간당 예상</span><strong id="perHour">GTA$0</strong></div>
+          <p class="selected" id="selected" hidden></p>
+          <p class="note" id="note">금고는 중간에 수금해 한도(GTA$250,000)에 막히지 않는 기준입니다. 판매 수수료·보너스 주간·판매 미션 리스크는 포함하지 않습니다.</p>
+        </div>
+      </aside>
+    </div>
+  </main>
+  <script>
+    const storageKey = 'gta-nightclub-calculator-settings';
+    let timerId = null;
+    let timerStartedAt = null;
+    let timerBaseHours = 0;
+    const goods = {
+      cargo:{name:'화물/선적', hourly:8571.43}, weapons:{name:'무기 밀매',hourly:7500},
+      cocaine:{name:'코카인',hourly:10000}, meth:{name:'메스암페타민',hourly:8500},
+      cash:{name:'위조 화폐',hourly:7000}, weed:{name:'대마',hourly:4500}, docs:{name:'문서 위조',hourly:4000}
+    };
+    const $ = id => document.getElementById(id);
+    const won = value => 'GTA$' + Math.round(value).toLocaleString('ko-KR');
+    const timeLabel = value => {
+      const minutes = Math.round(value * 60);
+      return `${Math.floor(minutes / 60)}시간 ${minutes % 60}분`;
+    };
+    function restoreSettings() {
+      try {
+        const settings = JSON.parse(localStorage.getItem(storageKey));
+        if (!settings) return;
+        if (settings.hours !== undefined) $('hours').value = settings.hours;
+        if (settings.popularity !== undefined) $('popularity').value = settings.popularity;
+        $('equipment').checked = Boolean(settings.equipment);
+        document.querySelectorAll('#businesses input').forEach(input => {
+          input.checked = Boolean(settings.businesses?.includes(input.dataset.id));
+        });
+        applyMinimized(Boolean(settings.minimized));
+      } catch (_) { /* 저장된 값이 손상된 경우 기본값 사용 */ }
+    }
+    function saveSettings() {
+      const settings = {
+        hours: $('hours').value,
+        popularity: $('popularity').value,
+        equipment: $('equipment').checked,
+        businesses: [...document.querySelectorAll('#businesses input:checked')].map(input => input.dataset.id),
+        minimized: document.body.classList.contains('minimized')
+      };
+      try { localStorage.setItem(storageKey, JSON.stringify(settings)); } catch (_) { /* 저장 권한이 없으면 계산만 계속 */ }
+    }
+    function safePerCycle(p) {
+      if (p >= 90) return 50000; if (p >= 80) return 45000; if (p >= 70) return 25000;
+      if (p >= 60) return 20000; if (p >= 50) return 10000; if (p >= 40) return 5000;
+      if (p >= 30) return 2500; if (p >= 20) return 2000; if (p >= 10) return 1500; return 1000;
+    }
+    function calculate() {
+      const hours = Number($('hours').value), popularity = Number($('popularity').value);
+      const selected = [...document.querySelectorAll('#businesses input:checked')].map(x => goods[x.dataset.id]);
+      const active = [...selected].sort((a,b) => b.hourly-a.hourly).slice(0,5);
+      const multiplier = $('equipment').checked ? 2 : 1;
+      const warehouse = active.reduce((sum, g) => sum + g.hourly * hours * multiplier, 0);
+      const safe = safePerCycle(popularity) * hours / .8;
+      const total = safe + warehouse;
+      $('hoursOut').textContent = timeLabel(hours); $('miniTime').textContent = timeLabel(hours); $('popOut').textContent = popularity + '%';
+      $('count').textContent = selected.length + '개 선택';
+      $('safe').textContent = won(safe); $('warehouse').textContent = won(warehouse); $('total').textContent = won(total); $('miniTotal').textContent = won(total); $('perHour').textContent = won(hours ? total/hours : 0);
+      $('selected').hidden = selected.length <= 5;
+      if (selected.length > 5) $('selected').textContent = `반영 작업장: ${active.map(g=>g.name).join(' · ')} (상위 5개 자동 선택)`;
+    }
+    function setTimerUI(running) {
+      $('timerToggleText').textContent = running ? '타이머 정지' : '타이머 시작';
+      $('timerIcon').className = running ? 'fa-solid fa-pause' : 'fa-solid fa-play';
+      $('timerToggle').setAttribute('aria-pressed', String(running));
+      $('timerState').textContent = running ? '측정 중' : '대기 중';
+      $('timerState').classList.toggle('running', running);
+    }
+    function applyMinimized(minimized) {
+      document.body.classList.toggle('minimized', minimized);
+      $('minimizeToggle').textContent = minimized ? '확장' : '최소화';
+      $('minimizeToggle').setAttribute('aria-pressed', String(minimized));
+    }
+    function updateTimer() {
+      const elapsedHours = (Date.now() - timerStartedAt) / 3600000;
+      $('hours').value = Math.min(168, timerBaseHours + elapsedHours);
+      saveSettings();
+      calculate();
+      if (Number($('hours').value) >= 168) {
+        clearInterval(timerId);
+        timerId = null;
+        timerStartedAt = null;
+        setTimerUI(false);
+      }
+    }
+    function startTimer() {
+      if (timerId) return;
+      timerBaseHours = Number($('hours').value);
+      timerStartedAt = Date.now();
+      timerId = setInterval(updateTimer, 1000);
+      setTimerUI(true);
+    }
+    function stopTimer() {
+      if (!timerId) return;
+      updateTimer();
+      clearInterval(timerId);
+      timerId = null;
+      timerStartedAt = null;
+      setTimerUI(false);
+    }
+    document.querySelectorAll('input').forEach(input => input.addEventListener('input', () => {
+      if (timerId) {
+        clearInterval(timerId);
+        timerId = null;
+        timerStartedAt = null;
+        setTimerUI(false);
+      }
+      saveSettings();
+      calculate();
+    }));
+    $('timerToggle').addEventListener('click', () => timerId ? stopTimer() : startTimer());
+    $('minimizeToggle').addEventListener('click', () => {
+      applyMinimized(!document.body.classList.contains('minimized'));
+      saveSettings();
+    });
+    restoreSettings();
+    setTimerUI(false);
+    calculate();
+  </script>
+</body>
+</html>
