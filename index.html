@@ -14,6 +14,7 @@
     .header-bar { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; }
     .overlay-toggle { flex:none; margin-top:3px; }
     .mini-stats { display:none; gap:20px; align-items:baseline; }
+    .mini-values { display:flex; gap:20px; }
     .mini-stat { display:flex; flex-direction:column; gap:3px; }
     .mini-stat small { color:var(--muted); font-size:.67rem; font-weight:650; }
     .mini-stat strong { color:var(--accent); font-size:1.05rem; letter-spacing:-.03em; }
@@ -30,6 +31,18 @@
     output { color:var(--accent); font-weight:700; }
     input[type=number] { width:100%; padding:13px 14px; color:var(--text); background:#10141c; border:1px solid #343b4a; border-radius:9px; font:inherit; outline:none; }
     input[type=range] { width:100%; accent-color:var(--accent); }
+    #popularity { accent-color:var(--accent); }
+    #popularity.needs-management { accent-color:#f87171; }
+    #popOut.needs-management { color:#f87171; }
+    .management { display:flex; align-items:center; gap:8px; margin-top:10px; padding:10px; border:1px solid #a24b4b; border-radius:9px; color:#ffb4b4; background:#381f25; font-size:.82rem; }
+    .management[hidden] { display:none; }
+    header .management { display:none; }
+    body.minimized header .management:not([hidden]) { display:flex; }
+    .management button { color:#ffd0d0; background:#542830; border-color:#a24b4b; }
+    #fullManagement button { margin-left:auto; }
+    body.minimized .management { margin-top:0; }
+    body.minimized .management .manage-copy { display:none; }
+    body.minimized .management button { font-size:.72rem; padding:7px 9px; }
     .timer-controls { display:flex; gap:8px; margin-top:11px; }
     button { appearance:none; border:1px solid #3b4657; border-radius:8px; padding:9px 13px; background:#202733; color:var(--text); font:inherit; font-size:.82rem; font-weight:700; cursor:pointer; }
     .timer-toggle { display:inline-flex; align-items:center; gap:7px; }
@@ -56,7 +69,7 @@
     body.minimized main { width:auto; margin:0; padding:12px 14px; }
     body.minimized header { margin:0; }
     body.minimized .header-copy, body.minimized .grid { display:none; }
-    body.minimized .mini-stats { display:flex; }
+    body.minimized .mini-stats { display:flex; flex-direction:column; align-items:flex-start; gap:8px; }
     body.minimized .overlay-toggle { margin:0; padding:7px 9px; font-size:.72rem; }
     @media (max-width:700px) { main { padding:34px 0; } .grid { grid-template-columns:1fr; } .result { position:static; order:-1; } }
   </style>
@@ -71,8 +84,11 @@
           <p>온라인 상태로 유지되는 플레이 시간을 기준으로 예상 수익을 계산합니다.</p>
         </div>
         <div class="mini-stats" aria-live="polite">
+          <div class="mini-values">
           <div class="mini-stat"><small>플레이 시간</small><strong id="miniTime">0시간 0분</strong></div>
           <div class="mini-stat"><small>예상 총수익</small><strong id="miniTotal">GTA$0</strong></div>
+          </div>
+          <div class="management" id="management" hidden><button id="manageDone" type="button"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> <span id="manageText">인기도 관리 필요</span> <span id="miniPopularity">100%</span></button></div>
         </div>
         <button class="overlay-toggle" id="minimizeToggle" type="button" aria-pressed="false">최소화</button>
       </div>
@@ -85,7 +101,7 @@
             <span class="field-label"><label for="hours">플레이 시간</label><span class="timer-state" id="timerState">대기 중</span></span>
             <output id="hoursOut">8시간</output>
           </div>
-          <input id="hours" type="range" min="0" max="168" step="0.01" value="8" />
+          <input id="hours" type="range" min="0" max="168" step="0.01" value="0" />
           <div class="timer-controls">
             <button class="primary timer-toggle" id="timerToggle" type="button" aria-pressed="false"><i id="timerIcon" class="fa-solid fa-play" aria-hidden="true"></i><span id="timerToggleText">타이머 시작</span></button>
           </div>
@@ -93,8 +109,9 @@
         </div>
         <div class="field">
           <div class="field-head"><label for="popularity">인기도</label><output id="popOut">100%</output></div>
-          <input id="popularity" type="range" min="0" max="100" step="10" value="100" />
-          <p class="hint">입력한 인기도가 플레이 내내 유지된다고 가정합니다.</p>
+          <input id="popularity" type="range" min="0" max="100" step="5" value="100" />
+          <div class="management" id="fullManagement" hidden><span class="manage-copy"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> 인기도 관리 필요</span><button id="fullManageDone" type="button"><i class="fa-solid fa-check" aria-hidden="true"></i> 관리 완료</button></div>
+          <p class="hint">타이머 진행에 따라 인기도가 자동으로 하락합니다.</p>
         </div>
         <div class="field">
           <div class="field-head"><span>연결된 작업장</span><span id="count" style="color:var(--muted)">0개 선택</span></div>
@@ -112,6 +129,8 @@
         <div class="field">
           <label class="option upgrade"><input id="equipment" type="checkbox">나이트클럽 장비 업그레이드 보유</label>
           <p class="hint">창고 상품 생산 속도를 2배로 적용합니다.</p>
+          <label class="option upgrade" style="margin-top:10px"><input id="staff" type="checkbox">나이트클럽 직원 업그레이드 보유</label>
+          <p class="hint">직원 업그레이드 시 48분당 인기도 하락이 10%에서 5%로 줄어듭니다.</p>
         </div>
       </section>
       <aside class="card result">
@@ -131,6 +150,8 @@
     let timerId = null;
     let timerStartedAt = null;
     let timerBaseHours = 0;
+    let history = [{hour:0, popularity:100, staff:false}];
+    let staff = false;
     const goods = {
       cargo:{name:'화물/선적', hourly:8571.43}, weapons:{name:'무기 밀매',hourly:7500},
       cocaine:{name:'코카인',hourly:10000}, meth:{name:'메스암페타민',hourly:8500},
@@ -148,6 +169,9 @@
         if (!settings) return;
         if (settings.hours !== undefined) $('hours').value = settings.hours;
         if (settings.popularity !== undefined) $('popularity').value = settings.popularity;
+        $('staff').checked = Boolean(settings.staff);
+        staff = $('staff').checked;
+        history = Array.isArray(settings.history) ? settings.history : [{hour:0, popularity:Number($('popularity').value), staff}];
         $('equipment').checked = Boolean(settings.equipment);
         document.querySelectorAll('#businesses input').forEach(input => {
           input.checked = Boolean(settings.businesses?.includes(input.dataset.id));
@@ -160,23 +184,49 @@
         hours: $('hours').value,
         popularity: $('popularity').value,
         equipment: $('equipment').checked,
+        staff: $('staff').checked,
+        history,
         businesses: [...document.querySelectorAll('#businesses input:checked')].map(input => input.dataset.id),
         minimized: document.body.classList.contains('minimized')
       };
       try { localStorage.setItem(storageKey, JSON.stringify(settings)); } catch (_) { /* 저장 권한이 없으면 계산만 계속 */ }
     }
     function safePerCycle(p) {
-      if (p >= 90) return 50000; if (p >= 80) return 45000; if (p >= 70) return 25000;
+      if (p >= 95) return 50000; if (p >= 90) return 45000; if (p >= 80) return 25000; if (p >= 70) return 20000;
       if (p >= 60) return 20000; if (p >= 50) return 10000; if (p >= 40) return 5000;
       if (p >= 30) return 2500; if (p >= 20) return 2000; if (p >= 10) return 1500; return 1000;
     }
+    function popularityIncome(hours) {
+      let popularity = history[0]?.popularity ?? 100, income = 0, event = 1;
+      let currentStaff = history[0]?.staff ?? false;
+      const events = history.slice(1);
+      function applyEvent(item) {
+        if (item.popularity !== undefined) popularity = item.popularity;
+        if (item.staff !== undefined) currentStaff = item.staff;
+      }
+      for (let tick = 1; tick * .8 <= hours + 0.00001; tick++) {
+        while (event < history.length && history[event].hour < tick * .8) applyEvent(history[event++]);
+        income += safePerCycle(popularity);
+        popularity = Math.max(0, popularity - (currentStaff ? 5 : 10));
+      }
+      while (event < history.length && history[event].hour <= hours) applyEvent(history[event++]);
+      return {popularity, income};
+    }
     function calculate() {
-      const hours = Number($('hours').value), popularity = Number($('popularity').value);
+      const hours = Number($('hours').value);
+      staff = $('staff').checked;
+      const {popularity, income: safe} = popularityIncome(hours);
+      $('popularity').value = popularity;
+      $('miniPopularity').textContent = popularity + '%';
+      const needsManagement = popularity < 95;
+      $('popularity').classList.toggle('needs-management', needsManagement);
+      $('popOut').classList.toggle('needs-management', needsManagement);
+      $('management').hidden = !needsManagement;
+      $('fullManagement').hidden = !needsManagement;
       const selected = [...document.querySelectorAll('#businesses input:checked')].map(x => goods[x.dataset.id]);
       const active = [...selected].sort((a,b) => b.hourly-a.hourly).slice(0,5);
       const multiplier = $('equipment').checked ? 2 : 1;
       const warehouse = active.reduce((sum, g) => sum + g.hourly * hours * multiplier, 0);
-      const safe = safePerCycle(popularity) * hours / .8;
       const total = safe + warehouse;
       $('hoursOut').textContent = timeLabel(hours); $('miniTime').textContent = timeLabel(hours); $('popOut').textContent = popularity + '%';
       $('count').textContent = selected.length + '개 선택';
@@ -223,12 +273,28 @@
       timerStartedAt = null;
       setTimerUI(false);
     }
+    function recordPopularity(value) {
+      const hour = Number($('hours').value);
+      history = history.filter(item => item.hour <= hour);
+      history.push({hour, popularity:value});
+    }
+    function completeManagement() {
+      recordPopularity(100);
+      calculate();
+      saveSettings();
+    }
+    $('manageDone').addEventListener('click', completeManagement);
+    $('fullManageDone').addEventListener('click', completeManagement);
     document.querySelectorAll('input').forEach(input => input.addEventListener('input', () => {
-      if (timerId) {
-        clearInterval(timerId);
-        timerId = null;
-        timerStartedAt = null;
-        setTimerUI(false);
+      if (input.id === 'popularity') recordPopularity(Number(input.value));
+      if (input.id === 'staff') {
+        const hour = Number($('hours').value);
+        history = history.filter(item => item.hour <= hour);
+        history.push({hour, staff:input.checked});
+      }
+      if (input.id === 'hours') {
+        if (timerId) { clearInterval(timerId); timerId = null; timerStartedAt = null; setTimerUI(false); }
+        history = history.filter(item => item.hour <= Number(input.value));
       }
       saveSettings();
       calculate();
